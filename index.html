@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Octopus</title>
+
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #000;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="c"></canvas>
+
+    <script>
+
+        const canvas = document.getElementById("c");
+        const ctx = canvas.getContext("2d");
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener("resize", resize);
+
+
+
+        /* ===========================
+              STAR FIELD
+        =========================== */
+
+        const stars = [];
+        for (let i = 0; i < 200; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 1.5
+            });
+        }
+
+
+
+        /* ===========================
+              MOUSE
+        =========================== */
+
+        let mouse = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            active: false
+        };
+
+        window.addEventListener("mousemove", e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            mouse.active = true;
+        });
+
+
+
+        /* ===========================
+              OCTOPUS
+        =========================== */
+
+        const octopus = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            radius: 30,
+            tentacles: 8,
+            segments: 25,
+            segLength: 8
+        };
+
+
+
+        /* create arms */
+
+        let arms = [];
+
+        for (let t = 0; t < octopus.tentacles; t++) {
+
+            let arm = [];
+
+            for (let i = 0; i < octopus.segments; i++) {
+                arm.push({ x: octopus.x, y: octopus.y });
+            }
+
+            arms.push(arm);
+        }
+
+
+
+        /* ===========================
+              FLOATING
+        =========================== */
+
+        let floatTime = 0;
+
+
+
+        /* ===========================
+              DRAW LOOP
+        =========================== */
+
+        function animate() {
+
+            requestAnimationFrame(animate);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+
+
+            /* stars */
+
+            ctx.fillStyle = "white";
+            for (let s of stars) {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+
+
+            /* movement target */
+
+            let targetX = mouse.x;
+            let targetY = mouse.y;
+
+            if (!mouse.active) {
+
+                floatTime += 0.01;
+
+                targetX = octopus.x + Math.sin(floatTime) * 40;
+                targetY = octopus.y + Math.cos(floatTime) * 30;
+
+            }
+
+
+
+            /* smooth chase */
+
+            octopus.x += (targetX - octopus.x) * 0.08;
+            octopus.y += (targetY - octopus.y) * 0.08;
+
+
+
+            /* glow style */
+
+            ctx.strokeStyle = "#00ffff";
+            ctx.fillStyle = "#00ffff";
+            ctx.lineWidth = 4;
+
+            ctx.shadowColor = "#00ffff";
+            ctx.shadowBlur = 20;
+
+
+
+            /* draw arms */
+
+            for (let t = 0; t < arms.length; t++) {
+
+                let arm = arms[t];
+
+                let angle = (Math.PI * 2 / octopus.tentacles) * t;
+
+                let baseX = octopus.x + Math.cos(angle) * octopus.radius;
+                let baseY = octopus.y + Math.sin(angle) * octopus.radius;
+
+
+
+                arm[0].x += (baseX - arm[0].x) * 0.5;
+                arm[0].y += (baseY - arm[0].y) * 0.5;
+
+
+
+                for (let i = 1; i < arm.length; i++) {
+
+                    let prev = arm[i - 1];
+                    let seg = arm[i];
+
+                    let dx = seg.x - prev.x;
+                    let dy = seg.y - prev.y;
+
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+
+                    let diff = dist - octopus.segLength;
+
+                    seg.x -= (dx / dist) * diff;
+                    seg.y -= (dy / dist) * diff;
+
+                }
+
+
+
+                /* draw line */
+
+                ctx.beginPath();
+                ctx.moveTo(arm[0].x, arm[0].y);
+
+                for (let i = 1; i < arm.length; i++) {
+                    ctx.lineTo(arm[i].x, arm[i].y);
+                }
+
+                ctx.stroke();
+
+            }
+
+
+
+            /* draw head */
+
+            ctx.beginPath();
+            ctx.arc(octopus.x, octopus.y, octopus.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+        }
+
+
+
+        animate();
+
+    </script>
+
+</body>
+
+</html>
